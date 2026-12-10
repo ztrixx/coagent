@@ -1,0 +1,5 @@
+include run.sh main.py PHILOSOPHY.md SECURITY.md CHANGELOG.md CONTRIBUTING.md
+graft bench/tasks
+include bench/run.py
+graft tests
+global-exclude *.py[cod]

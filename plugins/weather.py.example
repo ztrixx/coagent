@@ -1,0 +1,19 @@
+"""Пример плагина: погода через wttr.in.
+
+Скопируйте в ~/coagent/plugins/weather.py — тул появится после перезапуска.
+"""
+
+
+def register(tool):
+    @tool("weather", "Погода в городе (wttr.in, без ключа)",
+          {"city": {"type": "string", "description": "город, напр. Moscow"}},
+          ["city"], needs="curl")
+    def weather(city):
+        import subprocess
+        try:
+            r = subprocess.run(["curl", "-s", "--max-time", "20",
+                                f"wttr.in/{city}?format=3"],
+                               capture_output=True, text=True, timeout=25)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            return f"ошибка: {e}"
+        return (r.stdout or "").strip() or "нет данных"

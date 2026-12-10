@@ -1,0 +1,21 @@
+"""Read public HTTPS pages with a bounded response and no redirects."""
+
+def register(tool):
+    @tool("web_fetch", "Read a public HTTPS URL as text and return its source URL.",
+          {"url": {"type": "string"}}, required=["url"])
+    def fetch(url):
+        from urllib.parse import urlsplit
+
+        from coagent_pkg import transport
+
+        parts = urlsplit(url)
+        if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
+            raise ValueError("Укажите публичный HTTPS URL.")
+        response = transport.request(url, headers={"Accept": "text/plain, text/html, application/json"})
+        try:
+            if response.status_code != 200:
+                return f"HTTP {response.status_code} · {url}"
+            text = response.raw.read(96_000).decode("utf-8", errors="replace")
+            return f"Источник: {url}\n\n{text}"
+        finally:
+            response.close()

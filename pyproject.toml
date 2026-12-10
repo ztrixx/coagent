@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "coagent-cli"
+dynamic = ["version"]
+description = "Агент, который живёт в твоём терминале — один bash-тул, контекст под управлением модели, скилы и плагины"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "coagent" }]
+keywords = ["agent", "llm", "cli", "terminal", "termux", "ai"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Software Development :: User Interfaces",
+  "Topic :: System :: Shells",
+]
+dependencies = []
+
+[project.optional-dependencies]
+ui = ["rich>=13.0", "prompt_toolkit>=3.0"]
+chatgpt = ["PyJWT[crypto]>=2.8,<3"]
+dev = ["pytest>=7", "ruff>=0.6"]
+
+[project.scripts]
+coagent = "coagent_pkg.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/coagent-ai/coagent"
+Issues = "https://github.com/coagent-ai/coagent/issues"
+
+[tool.setuptools]
+packages = ["coagent_pkg"]
+
+[tool.setuptools.package-data]
+coagent_pkg = ["AGENT.md", "providers.json"]
+
+[tool.setuptools.dynamic]
+version = {attr = "coagent_pkg.__version__"}
+
+[tool.setuptools.data-files]
+"share/coagent/skills" = ["skills/*.md"]
+"share/coagent/plugins" = ["plugins/*.example"]
+"share/coagent/docs" = ["docs/*.md"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501", "B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

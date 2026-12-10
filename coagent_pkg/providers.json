@@ -1,0 +1,13 @@
+{
+  "openai-responses": {"url": "https://api.openai.com/v1", "env": "OPENAI_API_KEY", "protocol": "responses"},
+  "anthropic": {"url": "https://api.anthropic.com/v1", "env": "ANTHROPIC_API_KEY", "protocol": "anthropic"},
+  "mistral": {"url": "https://api.mistral.ai/v1", "env": "MISTRAL_API_KEY"},
+  "gemini": {"url": "https://generativelanguage.googleapis.com/v1beta/openai", "env": "GEMINI_API_KEY"},
+  "cerebras": {"url": "https://api.cerebras.ai/v1", "env": "CEREBRAS_API_KEY"},
+  "together": {"url": "https://api.together.xyz/v1", "env": "TOGETHER_API_KEY"},
+  "fireworks": {"url": "https://api.fireworks.ai/inference/v1", "env": "FIREWORKS_API_KEY"},
+  "xai": {"url": "https://api.x.ai/v1", "env": "XAI_API_KEY"},
+  "perplexity": {"url": "https://api.perplexity.ai", "env": "PERPLEXITY_API_KEY"},
+  "moonshot": {"url": "https://api.moonshot.ai/v1", "env": "MOONSHOT_API_KEY"},
+  "alibaba": {"url": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", "env": "DASHSCOPE_API_KEY"}
+}

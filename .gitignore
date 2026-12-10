@@ -1,0 +1,27 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+.env
+*.key
+api-key.txt
+config/
+sessions/
+logs/
+workspace/
+bench/results/
+*.tmp
+*.bak*
+.DS_Store
+.coverage
+
+# State and staged releases created by coagent
+memory/
+releases/
+active-release.json
+active-release.lock
