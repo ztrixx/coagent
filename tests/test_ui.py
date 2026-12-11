@@ -21,7 +21,7 @@ def terminal(monkeypatch):
 @pytest.mark.parametrize("width", [32, 90])
 def test_banner_shows_model_workspace_and_permission_at_any_width(terminal, monkeypatch, width):
     output = terminal(width)
-    monkeypatch.setitem(app.STATE, "cwd", Path.cwd() / "demo-project")
+    monkeypatch.setitem(app.STATE, "cwd", Path.home() / "a-very-long-parent-directory" / "another-directory" / "demo-project")
     cfg = dict(app.DEFAULTS, model="openai/demo", yolo=True, api_key="example-secret-value")
     app.banner(cfg)
     assert "openai/demo" in output.getvalue()

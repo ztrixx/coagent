@@ -387,10 +387,18 @@ def banner(cfg: dict) -> None:
     permission_color = th["err"] if cfg["yolo"] else th["ok"]
     model = cfg.get("model") or "Модель не выбрана"
     model_line = Text.assemble(("Модель  ", th["dim"]), (model, f"bold {th['accent']}"))
-    folder_line = Text.assemble(("Папка   ", th["dim"]), short_path(STATE["cwd"]))
+    framed = RICH_UI and console.width >= COMPACT_WIDTH
+    area = min(console.width, 92) - 4 if framed else console.width
+    cwd = STATE["cwd"]
+    folder = Text(short_path(cwd))
+    cells = folder.cell_len if RICH_UI else len(str(folder))
+    if cells > area - 8:
+        folder = Text(f"…/{cwd.name}") if cwd.name else folder
+        folder.truncate(max(1, area - 8), overflow="ellipsis")
+    folder_line = Text.assemble(("Папка   ", th["dim"]), folder)
     status_line = Text.assemble((provider_label(cfg), th["dim"]), " · ", (permission, permission_color))
     title = Text.assemble(grad(cfg["agent_name"], bold=True), (f"  v{VERSION}", th["dim"]))
-    if RICH_UI and console.width >= COMPACT_WIDTH:
+    if framed:
         console.print(Panel(
             Group(model_line, folder_line, status_line),
             title=title, title_align="left", subtitle=dimst("/help"), subtitle_align="right",
