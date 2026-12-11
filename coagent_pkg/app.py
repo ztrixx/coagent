@@ -31,7 +31,6 @@ from .store import StateConflict, atomic_text, digest, file_lock, private_append
 
 try:
     from rich import box
-    from rich.align import Align
     from rich.cells import cell_len
     from rich.console import Console, Group
     from rich.live import Live
@@ -44,7 +43,7 @@ try:
     from rich.theme import Theme
     RICH_UI = True
 except ImportError:
-    from .plain import Align, Console, Live, Markdown, Style, Table, Text, Theme, box
+    from .plain import Console, Live, Markdown, Style, Table, Text, Theme, box
     RICH_UI = False
 
 try:  # необязательно: автодополнение команд, история, нижняя панель
@@ -143,7 +142,7 @@ console = Console(highlight=False, color_system=os.environ.get("COAGENT_COLORS")
 # ═════════════════════════ темы и цвета ═════════════════════════
 THEMES = {
     "aurora": {"grad": ["#00f5a0", "#00d9f5", "#7b5cff", "#ff4fd8"], "accent": "#00d9f5",
-               "ok": "#00f5a0", "warn": "#ffd166", "err": "#ff5c7a", "dim": "#6b7280",
+               "ok": "#00f5a0", "warn": "#ffd166", "err": "#ff708c", "dim": "#94a3b8",
                "code": "dracula", "box": box.ROUNDED},
     "sunset": {"grad": ["#ffb347", "#ff5e62", "#ff2e93", "#8e2de2"], "accent": "#ff7a59",
                "ok": "#9be15d", "warn": "#ffd166", "err": "#ff4d6d", "dim": "#7a6f6f",
@@ -240,14 +239,6 @@ def rule(label: str = "") -> Text:
     return out
 
 
-def shimmer(text: str, t: float) -> Text:
-    th = TH()
-    pos = (t * 16) % (len(text) + 10) - 5
-    out = Text()
-    for i, ch in enumerate(text):
-        f = max(0.0, 1 - abs(i - pos) / 4)
-        out.append(ch, Style(color=mix(th["dim"], th["accent"], f)))
-    return out
 
 
 SPIN = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
@@ -380,66 +371,37 @@ def P(p: str | None) -> Path:
     return path if path.is_absolute() else STATE["cwd"] / path
 
 
-# ═════════════════════════ логотип и баннер ═════════════════════════
-FONT = {
-    "C": ["▄▀▀▀", "█   ", "▀▄▄▄"], "O": ["▄▀▀▄", "█  █", "▀▄▄▀"],
-    "A": ["▄▀▀▄", "█▀▀█", "█  █"], "G": ["▄▀▀▀", "█ ▀█", "▀▄▄▀"],
-    "E": ["█▀▀▀", "█▀▀ ", "█▄▄▄"], "N": ["█▄ █", "█ ▀█", "█  █"],
-    "T": ["▀▀█▀▀", "  █  ", "  █  "],
-}
-LOGO = [" ".join(FONT[c][r] for c in "COAGENT") for r in range(3)]
-LOGO_W = max(len(r) for r in LOGO)
+# ═════════════════════════ стартовый экран ═════════════════════════
+COMPACT_WIDTH = 58
+PERMISSION_LABELS = {"ask": "Подтверждения", "workspace": "Песочница", "full": "Полный доступ"}
 
 
-def logo_render(offset: float = 0.0, reveal: int | None = None) -> Text:
-    stops = TH()["grad"]
-    t = Text(no_wrap=True)
-    for y, row in enumerate(LOGO):
-        for x, ch in enumerate(row):
-            if reveal is not None and x > reveal:
-                ch = " "
-            t.append(ch, Style(color=lerp_color(stops, fold(x / (LOGO_W - 1) + y * 0.08 + offset)), bold=True))
-        if y < len(LOGO) - 1:
-            t.append("\n")
-    return t
-
-
-def boot(cfg: dict) -> None:
-    if console.width < LOGO_W + 2:
-        console.print(Align.center(grad("C O A G E N T", bold=True)))
-    elif cfg["anim"] and console.is_terminal:
-        with Live(console=console, refresh_per_second=40, transient=False) as live:
-            frames = 24
-            for i in range(frames + 1):
-                p = i / frames
-                live.update(Align.center(logo_render((1 - p) * 0.9, int(p * (LOGO_W + 2)))))
-                time.sleep(0.03)
-    else:
-        console.print(Align.center(logo_render()))
-    console.print(Align.center(grad("terminal coding agent")))
+def interface_status(cfg: dict) -> str:
+    mode = "full" if cfg["yolo"] else TOOL_MODE["permission"]
+    return PERMISSION_LABELS[mode]
 
 
 def banner(cfg: dict) -> None:
     th = TH()
-    boot(cfg)
-    console.print()
-    g = Table.grid(padding=(0, 1))
-    g.add_column(style=th["dim"], no_wrap=True)
-    g.add_column(no_wrap=True, overflow="ellipsis")
-    g.add_row("◈ провайдер", Text(provider_label(cfg), style=f"bold {th['grad'][-1]}"))
-    g.add_row("◈ модель", Text(cfg["model"] or "—", style=f"bold {th['accent']}"))
-    g.add_row("◈ усилие", Text.assemble(gauge(eff(cfg)), "  ", eff(cfg)))
-    g.add_row("◈ ключ", Text(f"{mask(api_key(cfg))} · {cfg['profile']}"))
-    g.add_row("◈ папка", Text(short_path(STATE["cwd"])))
-    g.add_row("◈ тулы", Text.assemble(
-        f"{len(active_schemas())} шт · ",
-        ("АВТО-РЕЖИМ", f"bold {th['err']}") if cfg["yolo"] else ("с подтверждением", th["ok"])))
-    console.print(gpanel(g, title=grad(f"✦ {AGENT['name']} v{VERSION}", bold=True), subtitle=dimst("/ — команды")))
+    permission = interface_status(cfg)
+    permission_color = th["err"] if cfg["yolo"] else th["ok"]
+    model = cfg.get("model") or "Модель не выбрана"
+    model_line = Text.assemble(("Модель  ", th["dim"]), (model, f"bold {th['accent']}"))
+    folder_line = Text.assemble(("Папка   ", th["dim"]), short_path(STATE["cwd"]))
+    status_line = Text.assemble((provider_label(cfg), th["dim"]), " · ", (permission, permission_color))
+    title = Text.assemble(grad(cfg["agent_name"], bold=True), (f"  v{VERSION}", th["dim"]))
+    if RICH_UI and console.width >= COMPACT_WIDTH:
+        console.print(Panel(
+            Group(model_line, folder_line, status_line),
+            title=title, title_align="left", subtitle=dimst("/help"), subtitle_align="right",
+            width=min(console.width, 92), box=th["box"], border_style=Style(color=th["accent"]),
+            padding=(0, 1),
+        ))
+    else:
+        for item in (title, model_line, folder_line, status_line):
+            console.print(item)
     if STATE["cwd"].resolve() == BASE_DIR.resolve():
-        console.print(line_t([("  ⚠ ты в папке самого агента — он может править свой код. ",
-                               th["warn"]), ("/cd <папка>", th["accent"])]))
-    elif STATE["cwd"].resolve() == (DATA_DIR / "workspace").resolve():
-        console.print(dimst("  ⌂ рабочая папка: workspace (код агента рядом, но не под рукой)"))
+        console.print(Text("Открыт каталог исходников coagent.", style=th["warn"]))
 
 
 # ═════════════════════════ конфиг ═════════════════════════
@@ -877,33 +839,60 @@ def t_open(url):
 # ═════════════════════════ отображение вызовов ═════════════════════════
 def show_call(name: str, args: dict) -> None:
     th = TH()
-    main = args.get("command") or args.get("path") or args.get("url") or args.get("pattern") \
-        or args.get("text") or args.get("title") or ""
-    t = Line()
-    t.append("  ▸ ", Style(color=th["grad"][-1]))
-    t.append(GLYPH.get(name, "◈") + " ", Style(color=th["accent"], bold=True))
-    t.append(name, Style(bold=True))
-    if main:
-        t.append("  " + str(main).replace("\n", " ⏎ "), Style(color="#c7cbd1"))
-    t.truncate(max(console.width - 1, 10), overflow="ellipsis")
-    console.print(t)
-    body = args.get("content") or args.get("new")
-    if body:
-        for line in str(body).splitlines()[:5]:
-            console.print(line_t([("  ┃ + ", th["ok"]), (line, th["ok"])]))
+    hint = (args.get("command") or args.get("path") or args.get("url") or args.get("pattern")
+            or args.get("text") or args.get("title") or "")
+    label = args.get("description") or hint
+    line = Line()
+    line.append(f"  {GLYPH.get(name, '◈')} {name}", Style(color=th["accent"], bold=True))
+    if label:
+        line.append("  " + str(label).replace("\n", " ⏎ "), Style(color=th["dim"]))
+    line.truncate(max(console.width - 1, 10), overflow="ellipsis")
+    console.print(line)
+    if args.get("description") and hint and console.width >= COMPACT_WIDTH:
+        console.print(line_t([("    ", None), (str(hint).replace("\n", " ⏎ "), th["dim"])]))
 
 
 def show_result(res, dt: float) -> None:
     th = TH()
-    s = str(res)
-    lines = s.splitlines() or ["(пусто)"]
-    bad = s.startswith(("ошибка", "таймаут", "пользователь отклонил")) or bool(
-        re.search(r"\[(?:exit -?[1-9]\d*|killed after \d+s)\]\s*$", s))
-    col = th["err"] if bad else th["ok"]
-    for line in lines[:7]:
-        console.print(line_t([("  ┃ ", col), (line, th["dim"])]))
-    more = f" · ещё {len(lines) - 7} стр." if len(lines) > 7 else ""
-    console.print(line_t([("  ┗ ", col), ("✗" if bad else "✓", col), (f" {dt:.2f}с{more}", th["dim"])]))
+    text = str(res)
+    lines = text.splitlines()
+    footer = lines[-1] if lines else ""
+    exit_code = re.fullmatch(r"\[exit (-?\d+)\]", footer)
+    timeout = re.fullmatch(r"\[killed after (\d+)s\]", footer)
+    failure = text.startswith(("ошибка", "таймаут", "пользователь отклонил"))
+    if exit_code:
+        code = int(exit_code[1])
+        failure = code != 0
+        label = f"Код выхода {code}"
+        lines.pop()
+    elif timeout:
+        failure = True
+        label = f"Таймаут {timeout[1]} с"
+        lines.pop()
+    else:
+        label = "Ошибка" if failure else "Готово"
+    color = th["err"] if failure else th["ok"]
+    limit = 3 if console.width < COMPACT_WIDTH else 7
+    for row in lines[:limit]:
+        console.print(line_t([("  │ ", th["dim"]), (row, None)]))
+    status = Text.assemble(("  × " if failure else "  ✓ ", color), (label, color), (f" · {dt:.2f} с", th["dim"]))
+    console.print(status)
+    if len(lines) > limit:
+        console.print(dimst(f"    Ещё {len(lines) - limit} стр. · /history tools"))
+
+
+def show_meter(heading: str, tokens: str, cost: str, elapsed: float) -> None:
+    th = TH()
+    charge = "цена неизвестна" if cost == "unknown" else cost
+    first = Text.assemble(("  ◇ ", th["accent"]), (heading, f"bold {th['accent']}"), (f" · {elapsed:.1f} с", th["dim"]))
+    second = Text.assemble((tokens, None), (f" · {charge}", th["dim"]))
+    first_width = len(str(first)) if not RICH_UI else first.cell_len
+    second_width = len(str(second)) if not RICH_UI else second.cell_len
+    if first_width + second_width + 3 <= console.width:
+        console.print(Text.assemble(first, (" · ", th["dim"]), second))
+    else:
+        console.print(first)
+        console.print(Text.assemble("    ", second))
 
 
 def getch() -> str:
@@ -1000,7 +989,9 @@ def run_tool(cfg: dict, name: str, raw_args: str) -> str:
         show_call(name, args)
     if not cfg["yolo"] and TOOL_MODE["permission"] != "workspace":
         # JSON escaping makes control characters visible, including terminal escapes.
-        console.print(Text(f"cwd: {STATE['cwd']}\n{name} " + json.dumps(args, ensure_ascii=False)))
+        console.print(Text.assemble(("  Подтверждение · ", th["warn"]), (name, "bold"),
+                                    f"\n  Папка {STATE['cwd']}"))
+        console.print(Text(json.dumps(args, ensure_ascii=False, indent=2)))
         if not confirm(cfg):
             result = "пользователь отклонил вызов"
             log_tool(name, {}, result, 0)
@@ -1203,41 +1194,46 @@ def build_body(cfg: dict, messages: list, tools: list) -> dict:
     return body
 
 
-PHRASES = ["думаю", "кручу шестерёнки", "роюсь в контексте", "складываю мысли", "почти придумал"]
+def model_reply(renderable):
+    label = grad(AGENT["name"], bold=True)
+    if RICH_UI and console.width >= COMPACT_WIDTH:
+        return Panel(renderable, title=label, title_align="left", width=min(console.width, 110),
+                     box=TH()["box"], border_style=Style(color=TH()["accent"]), padding=(0, 1))
+    if RICH_UI:
+        return Group(label, renderable)
+    return Text.assemble(label, "\n", renderable)
 
 
 class View:
-    """Живое отображение стрима: спиннер-шиммер → панель с хвостом ответа."""
+    """Keep the live answer within the currently visible terminal area."""
     def __init__(self, cfg: dict):
         self.cfg, self.text, self.reason, self.tool = cfg, "", "", ""
-        self.t0, self.connected = time.time(), False
+        self.t0, self.connected = time.monotonic(), False
         self._key, self._cache = None, None
 
     def phase(self) -> str:
         if self.tool:
-            return f"готовлю вызов {self.tool}"
-        if self.reason and not self.text:
-            return "рассуждаю"
-        if not self.connected:
-            return "соединяюсь"
-        return PHRASES[int((time.time() - self.t0) / 2.5) % len(PHRASES)]
+            return f"Готовлю вызов {self.tool}"
+        if self.text:
+            return "Пишу ответ"
+        return "Жду ответ" if self.connected else "Подключаюсь"
 
     def __rich__(self):
-        th, t = TH(), time.time() - self.t0
+        th, elapsed = TH(), time.monotonic() - self.t0
+        mark = spinner_glyph(elapsed) if self.cfg["anim"] else Text("◇ ", style=th["accent"])
+        status = Text.assemble(mark, (self.phase(), th["accent"]), (f" · {elapsed:.1f} с", th["dim"]))
         if self.text:
-            key = (len(self.text), console.width, THEME["name"])
+            key = (len(self.text), console.width, console.height)
             if key != self._key:
-                rows = max(5, console.height - 6)
-                self._cache = gpanel(Tail(Markdown(self.text, code_theme=th["code"]), rows),
-                                     title=grad("◆ " + AGENT["name"], bold=True))
+                # Keep rendering proportional to the preview even for long streamed replies.
+                excerpt = self.text[-16000:]
+                rows = max(1, console.height - 7)
+                self._cache = model_reply(Tail(Markdown(excerpt, code_theme=th["code"]), rows))
                 self._key = key
-            return self._cache
-        line = Text.assemble(spinner_glyph(t), shimmer(self.phase() + "…", t),
-                             Text(f"  {t:.1f}с  ", style=th["dim"]), gauge(eff(self.cfg)))
-        parts = [grad("◆ " + AGENT["name"], bold=True), line]
+            return Group(status, self._cache)
         if self.cfg["show_think"] and self.reason:
-            parts.append(Tail(Text(self.reason, style=f"italic {th['dim']}"), 4))
-        return Group(*parts)
+            return Group(status, Tail(Text(self.reason[-3000:], style=th["dim"]), max(1, min(4, console.height - 3))))
+        return status
 
 
 def stream_once(cfg: dict, messages: list, tools: list):
@@ -1245,7 +1241,8 @@ def stream_once(cfg: dict, messages: list, tools: list):
     text, calls, reason, usage, r = "", {}, "", None, None
     finished = None
     done = False
-    live = Live(view, console=console, refresh_per_second=10, transient=True, vertical_overflow="crop")
+    live = Live(view, console=console, refresh_per_second=10, auto_refresh=cfg["anim"],
+                transient=True, vertical_overflow="crop")
     live.start()
     t0 = time.time()
     try:
@@ -1315,6 +1312,8 @@ def stream_once(cfg: dict, messages: list, tools: list):
                     c["name"] = fn["name"]
                     view.tool = c["name"]
                 c["args"] += fn.get("arguments") or ""
+            if RICH_UI and not cfg["anim"]:
+                live.refresh()
     finally:
         live.stop()
         if r is not None:
@@ -1337,8 +1336,7 @@ def stream_once(cfg: dict, messages: list, tools: list):
         console.print(gpanel(Text(reason.strip(), style=f"italic {TH()['dim']}"),
                              title=dimst("◌ мысли"), stops=[TH()["dim"], mix(TH()["dim"], "#ffffff", 0.3)]))
     if text:
-        console.print(gpanel(Markdown(text, code_theme=TH()["code"]), title=grad("◆ " + AGENT["name"], bold=True),
-                             subtitle=dimst(f"{cfg['model']}")))
+        console.print(model_reply(Markdown(text, code_theme=TH()["code"])))
     out = []
     for i in sorted(calls):
         c = calls[i]
@@ -2366,7 +2364,7 @@ def _run_turn(cfg: dict, messages: list) -> int:
                               "estimated_tokens": estimate}
         ctx = len(json.dumps([messages, tools], ensure_ascii=False)) // 4
         meter_line = f"step {turn}/{cfg['max_steps']} · ctx ~{ctx} · {prefix}↑{tin} ↓{tout} · cost {cost} · {elapsed:.1f}s"
-        console.print(rule(meter_line))
+        show_meter(f"Шаг {turn}/{cfg['max_steps']} · ctx ~{ctx}", f"{prefix}↑{tin} ↓{tout}", cost, elapsed)
         if not calls:
             STATS["time"] += elapsed
             buzz_done(cfg, elapsed)
@@ -2782,7 +2780,7 @@ def show_help() -> None:
     for n, (d, _) in CMDS.items():
         g.add_row("/" + n, d)
     console.print(gpanel(g, title=grad("✦ команды", bold=True),
-                         subtitle=dimst("\\ в конце строки — перенос · Ctrl+C — стоп")))
+                         subtitle=dimst("Enter — строка · Ctrl+D — отправить · Ctrl+C — стоп")))
 
 
 def add_user(messages: list, text: str) -> None:
@@ -3300,7 +3298,9 @@ def pt_style():
     a = th["accent"]
     return PTStyle.from_dict({
         "arrow": f"bold {a}", "cont": th["dim"],
-        "bottom-toolbar": "bg:#13131c #8b8fa3", "bottom-toolbar.text": "bg:#13131c #8b8fa3",
+        "bottom-toolbar": "bg:#171b24",
+        "bottom-toolbar.text": "bg:#171b24",
+        "toolbar.meta": "fg:#bec7d6",
         "completion-menu.completion": "bg:#1b1b2b #c7cbd1",
         "completion-menu.completion.current": f"bg:{a} #000000 bold",
         "completion-menu.meta.completion": "bg:#1b1b2b #6b7280",
@@ -3311,11 +3311,24 @@ def pt_style():
 
 def toolbar(cfg: dict):
     th = TH()
-    n = {"auto": 0, "minimal": 1, "low": 2, "medium": 3, "high": 4}[eff(cfg)]
-    return [(f"fg:{th['accent']} bold", f" {(cfg['model'] or '—').split('/')[-1][:22]} "),
-            (f"fg:{th['grad'][-1]}", f"{'▰' * n}{'▱' * (4 - n)} "),
-            ("fg:#8b8fa3", f"{provider_label(cfg)} · {short_path(STATE['cwd'])}"),
-            (f"fg:{th['err']} bold", "  АВТО" if cfg["yolo"] else "")]
+    width = console.width
+    mode = interface_status(cfg)
+    model = (cfg["model"] or "Без модели").split("/")[-1]
+    project = STATE["cwd"].name or str(STATE["cwd"])
+    # Compose only what physically fits, keeping the permission mode and submit key visible.
+    parts = [(f"fg:{th['err'] if cfg['yolo'] else th['ok']} bold", " " + mode),
+             ("class:toolbar.meta", " · Ctrl+D")]
+    used = sum(cell_len(label) if RICH_UI else len(label) for _, label in parts)
+    for style, label in ((f"fg:{th['accent']} bold", model), ("class:toolbar.meta", project)):
+        available = width - used - 4
+        if available < 8:
+            break
+        value = Text(label)
+        value.truncate(min(available, 24), overflow="ellipsis")
+        body = " · " + str(value)
+        parts.append((style, body))
+        used += cell_len(body) if RICH_UI else len(body)
+    return parts
 
 
 class Reader:
@@ -3361,7 +3374,8 @@ class Reader:
             self.pt = PromptSession(
                 history=FileHistory(str(HIST_FILE)), completer=SlashCompleter(), key_bindings=bindings,
                 multiline=True, auto_suggest=AutoSuggestFromHistory(), complete_while_typing=True,
-                bottom_toolbar=lambda: toolbar(self.cfg), reserve_space_for_menu=5,
+                bottom_toolbar=lambda: toolbar(self.cfg), reserve_space_for_menu=2,
+                prompt_continuation=lambda width, _line, _soft: [("class:cont", "│".ljust(width))],
                 placeholder=lambda: f"[Вставлено {self.folded.line_count} строк · Alt+V]"
                 if self.folded else "",
             )
