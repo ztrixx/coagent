@@ -39,7 +39,6 @@ if ((remove)); then
 fi
 if ((deps)); then
   venv="$data/venv"
-  venv_args=()
   if ((termux && chatgpt)); then
     if ! "$bin/python" -c 'from cryptography.hazmat.primitives.asymmetric import rsa' 2>/dev/null; then
       echo 'Для ChatGPT выполните pkg install python-cryptography и повторите установку.' >&2
@@ -47,9 +46,14 @@ if ((deps)); then
     fi
     py="$bin/python"
     venv="$data/venv-termux-chatgpt"
-    venv_args+=(--system-site-packages)
   fi
-  if [[ ! -d "$venv" ]]; then "$py" -m venv "${venv_args[@]}" "$venv"; fi
+  if [[ ! -d "$venv" ]]; then
+    if ((termux && chatgpt)); then
+      "$py" -m venv --system-site-packages "$venv"
+    else
+      "$py" -m venv "$venv"
+    fi
+  fi
   py="$venv/bin/python"
   if [[ ! -x "$py" ]]; then py="$venv/Scripts/python.exe"; fi
   extras=""

@@ -85,7 +85,8 @@ def stage(source: Path, data: Path) -> Path:
         with tempfile.TemporaryDirectory(prefix="coagent-check-") as test_root:
             env = {key: value for key, value in os.environ.items()
                    if key in ("PATH", "SYSTEMROOT", "WINDIR", "PREFIX", "HOME", "USERPROFILE", "LANG", "LC_ALL")}
-            env.update(COAGENT_SKIP_RELEASE="1", COAGENT_DATA_DIR=test_root, XDG_CONFIG_HOME=test_root)
+            env.update(COAGENT_SKIP_RELEASE="1", COAGENT_DATA_DIR=test_root, XDG_CONFIG_HOME=test_root,
+                       PYTHONIOENCODING="utf-8")
             for flag in ("--version", "--help"):
                 result = subprocess.run([sys.executable, str(candidate / "main.py"), flag],
                                         cwd=test_root, env=env, capture_output=True,

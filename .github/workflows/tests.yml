@@ -26,6 +26,13 @@ jobs:
         if: success() || failure()
       - run: python tests/termux_smoke.py
         if: runner.os == 'Linux'
+      - name: Install with the macOS system Bash
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          export XDG_DATA_HOME="$RUNNER_TEMP/coagent-source"
+          /bin/bash run.sh --yes
+          "$HOME/.local/bin/coagent" --version
       - run: python -m build
       - name: Install wheel in a clean environment and run outside checkout
         shell: bash

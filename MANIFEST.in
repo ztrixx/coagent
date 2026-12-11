@@ -1,3 +1,4 @@
+include README.ru.md README.zh-CN.md
 include run.sh main.py PHILOSOPHY.md SECURITY.md CHANGELOG.md CONTRIBUTING.md
 graft bench/tasks
 include bench/run.py

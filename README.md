@@ -1,77 +1,35 @@
 # coagent
 
-Терминальный кодинг-агент с одним инструментом Bash по умолчанию. Модель может редактировать свой контекст, расширять набор скилов и читать подробный вывод из spill-файлов. Настройки, сессии, журнал инструментов и расход хранятся в файлах.
+[English](README.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
-## Быстрый запуск в Termux
+coagent is a terminal coding agent for **Linux, macOS, Windows, WSL, and Android via Termux**. It uses Bash to inspect projects, edit files, and run tests. Conversations, project notes, and tool results are stored locally. You can connect a hosted API, a local model, or an eligible ChatGPT account.
+
+## Get started
+
+You need **Python 3.10+**, **Git**, and **Bash**. See the [platform installation guide](docs/installation.md) for prerequisites and the Windows and Termux setup.
 
 ```bash
-pkg install python bash
+git clone https://github.com/ztrixx/coagent.git
 cd coagent
-python main.py --setup
-python main.py --new
-```
-
-Мастер предложит выбрать провайдера, ввести ключ скрытым вводом и указать модель. Если ключ уже задан в переменной провайдера, достаточно оставить поле пустым. Ollama и LM Studio можно настроить без ключа при выключенной авторизации.
-
-Для команды `coagent` в PATH запустите `bash run.sh`. Флаг `--yes` устанавливает команду без вопросов. Установщик ставит Rich и prompt_toolkit по умолчанию. Для новой текстовой установки есть `--plain`. Для входа через ChatGPT используйте `--chatgpt`. `bash run.sh --uninstall` удаляет свою обёртку по записи об установке. Из установленного checkout `python main.py` и команда `coagent` используют один Python. Если оболочка запускает старый alias, `type -a coagent` покажет, что выбрала оболочка. `coagent --about` показывает версию, Python и каталог данных.
-
-Для входа через ChatGPT на Android используйте нативный пакет Termux.
-
-```bash
-pkg install python-cryptography
-bash run.sh --yes --chatgpt
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[ui]'
 coagent
 ```
 
-В coagent введи `/connect chatgpt new` и отправь через Ctrl+D. Браузер откроет официальный вход. Когда он вернёт управление, можно проверить подключение одним сообщением. Для повторного входа используйте `/connect chatgpt reauth`. Команда `python tests/termux_smoke.py` проверяет редактор, Bash и восстановление чата на локальном тестовом API.
+The block above is for Bash on Linux, macOS, and WSL. Git Bash on Windows uses `source .venv/Scripts/activate`. Termux has its own installer instructions. If GitHub asks for authentication, use an account with access to the repository.
 
-## Установка пакета
+On first launch, choose a workspace. Enter `/connect` to see providers, or use `coagent --setup` for the API-key setup wizard. In the editor, Enter inserts a newline and Ctrl+D submits the draft or command.
 
-```bash
-python -m pip install .
-python -m pip install '.[ui]'          # Rich и многострочный редактор
-python -m pip install '.[ui,chatgpt]'  # также вход через ChatGPT
-coagent --setup
-```
+## Documentation
 
-Имя пакета в PyPI — `coagent-cli`. После публикации обновление в том же окружении выполняется через `python -m pip install --upgrade coagent-cli`. Для ZIP достаточно распаковать новый выпуск в отдельную папку. Если старая копия хранит состояние рядом с кодом, укажите прежнюю папку через `COAGENT_DATA_DIR`.
+- [Installation and updates from GitHub](docs/installation.md)
+- [User guide and command reference](docs/usage.en.md)
+- [Contributing and tests](CONTRIBUTING.md)
+- [Changelog](CHANGELOG.md)
 
-Требования — Python 3.10+ и Bash. На Windows нужен Git Bash в PATH или WSL. Linux покрыт локальным прогоном этой версии. CI настроен для Linux, macOS и Windows, а работу с реальным Termux:API проверяют на устройстве.
+## Platform status
 
-## Команды
+GitHub Actions runs the test suite on Ubuntu, macOS, and Windows. The Termux terminal smoke test also runs on Linux with a temporary Termux-style prefix. A physical Android device is needed to verify the complete Termux experience. See the [latest workflow runs](https://github.com/ztrixx/coagent/actions/workflows/tests.yml) for current results.
 
-```text
-coagent --new                    новая сессия
-coagent "что в этой папке?"      разовый запрос
-coagent -c "продолжи"            последняя сессия
-coagent --resume ID              выбранная сессия
-coagent --sessions               список сессий
-/provider                        поставщики API
-/model ID                        модель для выбранного API
-/key                             ввод ключа
-/compact <резюме>                заменить контекст и сохранить старую копию
-/history                         полный разговор
-/history tools                   разговор и подробности команд
-/continue                        продолжить незавершённый ход
-/settings                        темы, цвета и уведомления
-/workspace                       рабочая папка
-/memory                          поиск по памяти проекта
-/connect                         API, Responses, Anthropic и локальные модели
-/help                            все команды
-```
-
-Enter добавляет строку. Ctrl+D отправляет черновик. В терминалах с bracketed paste вставленный текст передаётся одной операцией. Автоматизация может передать один запрос аргументом или через stdin.
-
-`/connect refresh` обновляет совместимые записи из models.dev. Через `/connect URL` можно добавить совместимый сервер вручную. `/connect chatgpt new` открывает официальный вход и использует лимиты поддерживаемого плана ChatGPT. Удалённый API должен использовать HTTPS. Для локального API разрешён loopback HTTP.
-
-По умолчанию coagent показывает параметры и просит разрешение на каждый вызов инструмента. Для автоматизации с заранее доверенными заданиями предусмотрен флаг `-y`, действующий в пределах процесса. Bash работает с правами пользователя и может обращаться к файлам вне рабочей папки. `/permissions workspace` включает изолированный Bash на Linux с работающим Bubblewrap. Python-плагины требуют явного включения. `/update /путь/к/копии` проверяет локальную версию и перезапускает её в текущей сессии. Подробности есть в инструкции по использованию.
-
-- [Использование](docs/usage.md)
-- [Настройки и провайдеры](docs/config.md)
-- [Скилы](docs/skills.md)
-- [Плагины](docs/plugins.md)
-- [Локальный бенчмарк](docs/bench.md)
-- [Безопасность](SECURITY.md)
-- [Философия](PHILOSOPHY.md)
-
-Лицензия [MIT](LICENSE).
+Licensed under [MIT](LICENSE).
